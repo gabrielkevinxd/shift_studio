@@ -1,0 +1,13 @@
+{
+  "app": "shift-studio",
+  "generatedAt": "2026-07-19T14:19:54.564Z",
+  "files": {
+    "server.js": "8812d615ca51f491c16f440ebb91a779525a0cf9f0514a52ee3cbf6bc30a8996",
+    "pipeline.js": "004e3cef15e629862900b27b1521c52115c254438408392c25e83963a4e9c203",
+    "presets.js": "5a60a6fbdb487545023bdd3a43d7cc1bce1ba429d2797bf4858ecedd9711f9a9",
+    "updater.js": "dbf2123b98202fd85c76b90e783ba20baa255938d218750becf1e9b6ba84f23f",
+    "launcher.js": "d81188f2a8612d5a9b5509a9c56abdfc44998af0a674992df64917749563f9e5",
+    "public/index.html": "824b401b3f1f956d0a6d5b14219ce334b66870fa05259bd05cc50ec5892745b8",
+    "public/favicon.png": "21acbad2bba7940f1aadeebf917edf2c2570ee4d544167e2ba6b8564fd03b628"
+  }
+}

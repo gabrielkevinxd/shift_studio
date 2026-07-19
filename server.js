@@ -16,10 +16,38 @@ const PREVIEW_MAX_WIDTH = 1600; // preview leve para o modo individual
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 40 * 1024 * 1024, files: 100 } });
 
+let httpServer = null;      // referencia do servidor (para encerrar)
+let lastBeat = 0;           // ultimo heartbeat da janela do app
+let watchdog = null;        // vigia que encerra o servidor quando a janela fecha
+let updatePending = null;   // arquivos atualizados que valem no proximo inicio
+
+function setUpdatePending(files) { updatePending = files; }
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/options', (_req, res) => {
   res.json({ presets: Object.keys(PRESETS), formats: FORMATS });
+});
+
+// A janela consulta se ha atualizacao ja baixada (efetiva no proximo inicio)
+app.get('/api/update-status', (_req, res) => {
+  res.json({ pending: !!updatePending, files: updatePending || [] });
+});
+
+// A janela do app pinga aqui a cada 2s. Quando ela fecha, os pings param e o
+// servidor encerra sozinho (~8s depois). Ativo apenas no modo aplicativo (--app).
+app.post('/api/heartbeat', (_req, res) => {
+  lastBeat = Date.now();
+  if (process.argv.includes('--app') && !watchdog) {
+    watchdog = setInterval(() => {
+      if (Date.now() - lastBeat > 8000) {
+        clearInterval(watchdog);
+        try { httpServer && httpServer.close(); } catch {}
+        process.exit(0);
+      }
+    }, 3000);
+  }
+  res.json({ ok: true });
 });
 
 // Preview individual: remove marca (+filtro) e devolve a foto limpa, tamanho original.
@@ -98,10 +126,63 @@ app.post('/api/process', upload.array('photos'), async (req, res) => {
   }
 });
 
-// Local: sobe o servidor. No Vercel (serverless) o app e exportado como handler.
-if (require.main === module) {
-  const PORT = process.env.PORT || 3777;
-  app.listen(PORT, () => console.log(`Shift Studio em http://localhost:${PORT}`));
+// Abre uma janela de aplicativo dedicada (Edge/Chrome em modo --app: sem abas,
+// sem barra de endereco). Perfil unico por execucao = janela limpa e isolada.
+// O encerramento e feito pelo heartbeat (o Chromium relanca processos, entao
+// nao da para confiar na saida do processo lancado aqui).
+function openAppWindow(port) {
+  const { spawn } = require('child_process');
+  const url = `http://localhost:${port}`;
+  const pf = process.env['ProgramFiles'] || 'C:\\Program Files';
+  const pfx = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+  const lad = process.env['LOCALAPPDATA'] || '';
+  const browsers = [
+    `${pfx}\\Microsoft\\Edge\\Application\\msedge.exe`,
+    `${pf}\\Microsoft\\Edge\\Application\\msedge.exe`,
+    `${pf}\\Google\\Chrome\\Application\\chrome.exe`,
+    `${pfx}\\Google\\Chrome\\Application\\chrome.exe`,
+    `${lad}\\Google\\Chrome\\Application\\chrome.exe`,
+  ].filter(p => p && fs.existsSync(p));
+
+  if (!browsers.length) {
+    spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
+    return;
+  }
+  const profile = path.join(os.tmpdir(), 'ShiftStudio', 'p' + Date.now());
+  spawn(browsers[0], [
+    `--app=${url}`,
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--window-size=1120,860',
+  ], { detached: true, stdio: 'ignore' }).unref();
 }
 
+// Sobe o servidor (usado pelo launcher.js e por "node server.js" direto).
+function startServer() {
+  const PORT = process.env.PORT || 3777;
+  const wantApp = process.argv.includes('--app');
+  httpServer = app.listen(PORT);
+  httpServer.on('listening', () => {
+    console.log(`Shift Studio em http://localhost:${PORT}`);
+    if (wantApp) {
+      lastBeat = Date.now(); // carencia ate o primeiro heartbeat da janela
+      openAppWindow(PORT);
+    }
+  });
+  httpServer.on('error', (e) => {
+    // servidor ja rodando nesta porta: so abre a janela e sai (reaproveita o existente)
+    if (e.code === 'EADDRINUSE') {
+      if (wantApp) { openAppWindow(PORT); setTimeout(() => process.exit(0), 1500); }
+      else { console.error(e); process.exit(1); }
+    } else { console.error(e); process.exit(1); }
+  });
+  return httpServer;
+}
+
+// "node server.js" direto sobe o servidor. No Vercel o app e exportado como handler.
+if (require.main === module) startServer();
+
 module.exports = app;
+module.exports.startServer = startServer;
+module.exports.setUpdatePending = setUpdatePending;

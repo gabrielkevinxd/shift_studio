@@ -42,6 +42,7 @@ const FORMATS = {
   original: { original: true, label: 'Original (mantém tamanho)' },
   '3x4':  { width: 1200, height: 1600, ratio: 3 / 4,  label: '3:4 portais' },
   '4x3':  { width: 1600, height: 1200, ratio: 4 / 3,  label: '4:3 paisagem' },
+  '3x2':  { width: 1800, height: 1200, ratio: 3 / 2,  label: '3:2 fotografia' },
   '16x9': { width: 1920, height: 1080, ratio: 16 / 9, label: '16:9 destaque' },
   '1x1':  { width: 1080, height: 1080, ratio: 1,      label: '1:1 instagram' },
   '9x16': { width: 1080, height: 1920, ratio: 9 / 16, label: '9:16 stories' },
