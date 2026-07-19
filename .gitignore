@@ -1,0 +1,8 @@
+node_modules/
+output/
+input/
+tools/corners/
+public/_sample.png
+*.log
+.vercel
+.DS_Store

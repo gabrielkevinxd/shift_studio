@@ -1,0 +1,16 @@
+{
+  "name": "shift-studio",
+  "version": "1.1.0",
+  "description": "Shift Studio - edicao em massa de fotos imobiliarias: remove marca de agua Gemini, aplica filtro e exporta formatos padrao",
+  "main": "pipeline.js",
+  "scripts": {
+    "start": "node server.js",
+    "batch": "node pipeline.js"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "sharp": "^0.33.4"
+  }
+}
